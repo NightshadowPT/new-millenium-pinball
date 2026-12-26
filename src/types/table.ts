@@ -124,8 +124,8 @@ export interface TablePlugin {
   readonly yearTag: string;
   readonly status: 'playable' | 'coming_soon';
   readonly accentColor: string;
-  readonly width: 320;
-  readonly height: 576;
+  readonly width: number;
+  readonly height: number;
 
   bakeAssets(onProgress: (pct: number, label: string) => void): Promise<void>;
   createGeometry(): TableGeometry;

@@ -29,12 +29,15 @@ export class PlungerController {
         startedPull = true;
       }
       this.isPulling = true;
-      // Full compression takes ~0.78 seconds for tactile skill-shot control
-      this.charge = clamp(this.charge + dt * 1.28, 0, 1);
-    } else if (this.isPulling || (justReleased && this.charge > 0.05)) {
-      if (ballInLane && this.charge > 0.05) {
-        const organicJitter = (Math.random() - 0.5) * 14;
-        launchSpeed = 415 + this.charge * 355 + organicJitter;
+      // Full compression takes ~0.72 seconds for crisp skill-shot control
+      this.charge = clamp(this.charge + dt * 1.38, 0, 1);
+    } else if (this.isPulling || (justReleased && this.charge > 0.04)) {
+      if (ballInLane && this.charge > 0.04) {
+        // Calibrated for 672x1523 HD playfield (1345px climb to top arch):
+        // Half pull (~0.5) reliably reaches top arch & drops into top rollover lanes;
+        // Full pull (1.0) rockets briskly around the top arch into left orbit!
+        const organicJitter = (Math.random() - 0.5) * 32;
+        launchSpeed = 1280 + this.charge * 860 + organicJitter;
         this.recoilOffset = 1;
       }
       this.charge = 0;

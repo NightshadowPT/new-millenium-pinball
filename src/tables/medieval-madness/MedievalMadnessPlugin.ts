@@ -22,8 +22,8 @@ export class MedievalMadnessPlugin implements TablePlugin {
   public readonly yearTag = '1997 EDITION';
   public readonly status = 'playable' as const;
   public readonly accentColor = '#e83d2e';
-  public readonly width = 320 as const;
-  public readonly height = 576 as const;
+  public readonly width = 672;
+  public readonly height = 1523;
 
   public readonly rules = new MedievalMadnessRuleset();
   public readonly art = new MedievalArtBakery();
@@ -97,9 +97,7 @@ export class MedievalMadnessPlugin implements TablePlugin {
   }
 
   public renderBase(ctx: CanvasRenderingContext2D): void {
-    if (this.art.baseCanvas) {
-      ctx.drawImage(this.art.baseCanvas, 0, 0);
-    }
+    this.art.renderBase(ctx);
   }
 
   public renderDynamicBelowBall(ctx: CanvasRenderingContext2D, time: number): void {
@@ -117,9 +115,7 @@ export class MedievalMadnessPlugin implements TablePlugin {
   }
 
   public renderUpperRamps(ctx: CanvasRenderingContext2D): void {
-    if (this.art.upperRampsCanvas) {
-      ctx.drawImage(this.art.upperRampsCanvas, 0, 0);
-    }
+    this.art.renderUpperRamps(ctx);
   }
 
   public renderMenuPreview(

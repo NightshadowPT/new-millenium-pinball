@@ -293,7 +293,7 @@ export class MedievalMadnessRuleset {
         if (this.data.pendingSaucer) {
           const p = this.data.pendingSaucer;
           this.data.pendingSaucer = null;
-          this.runtime.ejectCapturedBall(p.ballId, 35, 240);
+          this.runtime.ejectCapturedBall(p.ballId, 78, 560, 0, 392, 504);
           this.runtime.playSfx('saucer_eject');
         }
       }
@@ -874,7 +874,7 @@ export class MedievalMadnessRuleset {
   private handleCastleLock(ballId: number): void {
     const ejectLeftOrbit = (): void => {
       this.runtime.playSfx('saucer_eject');
-      this.runtime.ejectCapturedBall(ballId, -28, 195, 0, 44, 184);
+      this.runtime.ejectCapturedBall(ballId, -72, 480, 0, 114, 520);
     };
 
     // During Castle Multiball Phase 2: Super Jackpot!
@@ -954,7 +954,7 @@ export class MedievalMadnessRuleset {
   private handleCastleInterior(ballId: number): void {
     const ejectSafe = (): void => {
       this.runtime.playSfx('saucer_eject');
-      this.runtime.ejectCapturedBall(ballId, -26, 230, 0, 150, 178);
+      this.runtime.ejectCapturedBall(ballId, -55, 560, 0, 292, 444);
     };
 
     // Battle for the Kingdom Victory! (50,000,000!)
@@ -1018,7 +1018,7 @@ export class MedievalMadnessRuleset {
   private handleMerlinSaucer(ballId: number): void {
     const ejectRight = (): void => {
       this.runtime.playSfx('saucer_eject');
-      this.runtime.ejectCapturedBall(ballId, 38, 240, 0, 204, 226);
+      this.runtime.ejectCapturedBall(ballId, 78, 560, 0, 392, 506);
     };
 
     // Priority 1: Extra Ball
@@ -1571,6 +1571,7 @@ export class MedievalMadnessRuleset {
     if (lampId === 'lane_E') return d.fireLanes[3] ? 'on' : 'off';
 
     if (lampId === 'shoot_again') return this.runtime.isBallSaveActive() ? 'fast_blink' : 'off';
+    if (lampId === 'super_jets') return d.superJetsTimer > 0 ? 'fast_blink' : 'off';
 
     if (lampId.startsWith('castle_')) {
       const idx = Number(lampId.split('_')[1]);

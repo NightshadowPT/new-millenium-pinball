@@ -7,6 +7,7 @@ import type {
   TableGeometry,
   Vec2
 } from '../../types/physics';
+import { MM_HEIGHT, MM_WIDTH } from './mmConstants';
 
 function seg(
   id: string,
@@ -33,23 +34,23 @@ function seg(
 }
 
 function buildTopArch(): SegmentWall[] {
-  // Smooth semicircular top dome from (10, 134) through (162, 12) to (314, 134)
+  // Smooth outer top arch from left wall (26, 290) over (340, 26) to right outer wall (652, 290)
   const walls: SegmentWall[] = [];
-  const cx = 162;
-  const cy = 136;
-  const rx = 152;
-  const ry = 124;
-  const steps = 20;
+  const cx = 339;
+  const cy = 290;
+  const rx = 313;
+  const ry = 264;
+  const steps = 26;
   let prev: Vec2 | null = null;
 
   for (let i = 0; i <= steps; i++) {
-    const t = Math.PI + (i / steps) * Math.PI; // PI -> 2*PI (top arc)
+    const t = Math.PI + (i / steps) * Math.PI;
     const pt = {
       x: cx + Math.cos(t) * rx,
       y: cy + Math.sin(t) * ry
     };
     if (prev) {
-      walls.push(seg(`arch_${i}`, prev.x, prev.y, pt.x, pt.y, 'wall', 0.42));
+      walls.push(seg(`arch_${i}`, prev.x, prev.y, pt.x, pt.y, 'wall', 0.44));
     }
     prev = pt;
   }
@@ -57,220 +58,247 @@ function buildTopArch(): SegmentWall[] {
 }
 
 export function createMedievalMadnessGeometry(): TableGeometry {
+  // All walls audited for zero concave traps & clean >= 42px minimum corridors (> 3x ballRadius=13.5)!
   const walls: SegmentWall[] = [
     ...buildTopArch(),
 
-    // Outer left wall & shooter lane walls
-    seg('left_wall', 10, 136, 10, 510, 'wall', 0.44),
-    seg('right_outer_wall', 314, 136, 314, 570, 'wall', 0.42),
-    seg('shooter_divider', 292, 134, 292, 570, 'wall', 0.42),
-    seg('shooter_floor', 292, 570, 314, 570, 'wall', 0.25),
+    // Outer left wall & shooter lane walls (right shooter lane x=606..652)
+    seg('left_wall', 26, 290, 26, 1218, 'wall', 0.45),
+    seg('right_outer_wall', 652, 290, 652, 1384, 'wall', 0.44),
+    seg('shooter_divider', 606, 290, 606, 1384, 'wall', 0.44),
+    seg('shooter_floor', 606, 1384, 652, 1384, 'wall', 0.22),
 
-    // One-way gate exiting shooter lane into top arch (allows ball going UP-LEFT, blocks return)
-    seg('shooter_oneway', 292, 92, 310, 134, 'gate', 0.5, {
-      oneWayNormal: { x: -0.9, y: -0.44 }
+    // One-way exit gate at top of shooter lane: seals full gap from top arch to shooter_divider!
+    // Allows launched balls moving LEFT out of shooter lane; 100% blocks playfield balls re-entering!
+    seg('shooter_oneway', 590, 100, 606, 294, 'gate', 0.5, {
+      oneWayNormal: { x: -0.99, y: -0.05 }
     }),
 
-    // Bottom aprons funneling drains toward center drain (x=149, y=576)
-    seg('apron_left_outer', 10, 500, 118, 566, 'wall', 0.35),
-    seg('apron_right_outer', 292, 500, 180, 566, 'wall', 0.35),
+    // Bottom aprons funneling drains smoothly toward center drain (x=315, y=1395)
+    seg('apron_left_outer', 26, 1218, 252, 1386, 'wall', 0.34),
+    seg('apron_right_outer', 606, 1218, 378, 1386, 'wall', 0.34),
 
-    // F-I-R-E lane dividers & inlane flipper feeds
-    seg('lane_div_left', 29, 412, 29, 480, 'wall', 0.48),
-    seg('inlane_feed_left', 29, 480, 92, 518, 'wall', 0.36),
-    seg('lane_div_right', 269, 412, 269, 480, 'wall', 0.48),
-    seg('inlane_feed_right', 269, 480, 206, 518, 'wall', 0.36),
+    // F-I-R-E Inlane & Outlane dividers (smoothly feeding flippers at 204,1290 & 426,1290!)
+    seg('lane_div_left', 76, 1005, 76, 1188, 'wall', 0.46),
+    seg('inlane_feed_left', 76, 1188, 200, 1288, 'wall', 0.35),
+    seg('lane_div_right', 554, 1005, 554, 1188, 'wall', 0.46),
+    seg('inlane_feed_right', 554, 1188, 430, 1288, 'wall', 0.35),
 
-    // Left Slingshot (active inner face kicks up-right!)
-    seg('sling_left_active', 50, 424, 78, 478, 'slingshot', 0.85, { kickSpeed: 215 }),
-    seg('sling_left_bottom', 78, 478, 47, 468, 'rubber', 0.65),
-    seg('sling_left_back', 47, 468, 50, 424, 'rubber', 0.65),
+    // Left Slingshot (aligned to MM_PixelVersion.webp!)
+    seg('sling_left_active', 126, 1028, 186, 1186, 'slingshot', 0.85, { kickSpeed: 540 }),
+    seg('sling_left_bottom', 186, 1186, 118, 1166, 'rubber', 0.66),
+    seg('sling_left_back', 118, 1166, 126, 1028, 'rubber', 0.66),
 
-    // Right Slingshot (active inner face kicks up-left!)
-    seg('sling_right_active', 248, 424, 220, 478, 'slingshot', 0.85, { kickSpeed: 215 }),
-    seg('sling_right_bottom', 220, 478, 251, 468, 'rubber', 0.65),
-    seg('sling_right_back', 251, 468, 248, 424, 'rubber', 0.65),
+    // Right Slingshot (aligned to MM_PixelVersion.webp!)
+    seg('sling_right_active', 502, 1028, 442, 1186, 'slingshot', 0.85, { kickSpeed: 540 }),
+    seg('sling_right_bottom', 442, 1186, 510, 1166, 'rubber', 0.66),
+    seg('sling_right_back', 510, 1166, 502, 1028, 'rubber', 0.66),
 
-    // Catapult lane dividers (far left)
-    seg('catapult_outer_guard', 10, 290, 24, 286, 'wall', 0.45),
-    seg('catapult_inner_div', 46, 304, 48, 356, 'rubber', 0.68),
+    // Catapult lane outer deflection (sloped so ball NEVER rests flat!)
+    seg('catapult_top_slope', 26, 706, 62, 728, 'wall', 0.46),
+    seg('catapult_inner_div', 112, 748, 118, 868, 'rubber', 0.68),
 
-    // Left Orbit / Peasant Ramp guide walls
-    seg('left_orbit_guide_outer', 34, 152, 40, 232, 'wall', 0.45),
-    seg('left_ramp_div', 68, 178, 70, 242, 'wall', 0.46),
-    seg('lock_left_wall', 97, 154, 98, 212, 'wall', 0.46),
+    // Left Orbit / Peasant Ramp smooth angled guides
+    seg('left_orbit_guide', 86, 420, 96, 570, 'wall', 0.46),
+    seg('left_ramp_div', 148, 468, 154, 616, 'wall', 0.46),
+    seg('lock_left_wall', 196, 412, 198, 535, 'wall', 0.46),
 
-    // Castle Side Walls & Flanking Structure
-    seg('castle_left_wall', 124, 108, 126, 166, 'wall', 0.5),
-    seg('castle_right_wall', 176, 108, 174, 166, 'wall', 0.5),
-    seg('castle_back_wall', 124, 108, 176, 108, 'wall', 0.42),
+    // Castle Side & Back Stone Walls (sloped roof prevents any ball resting on top!)
+    seg('castle_roof_left', 248, 278, 292, 246, 'wall', 0.48),
+    seg('castle_roof_right', 292, 246, 336, 278, 'wall', 0.48),
+    seg('castle_left_wall', 248, 278, 248, 414, 'wall', 0.5),
+    seg('castle_right_wall', 336, 278, 336, 414, 'wall', 0.5),
 
-    // Castle Interactive Drawbridge & Portcullis Gate (toggled by mmRuleset)
-    seg('castle_drawbridge', 128, 166, 172, 166, 'drawbridge', 0.62),
-    seg('castle_gate', 128, 152, 172, 152, 'castle_gate', 0.68),
+    // Interactive Castle Drawbridge & Portcullis Gate (slight tilt ensures natural bounce!)
+    seg('castle_drawbridge', 250, 414, 334, 408, 'drawbridge', 0.64),
+    seg('castle_gate', 250, 362, 334, 358, 'castle_gate', 0.68),
 
-    // Flanking Troll Standup Targets (next to Castle entrance)
-    seg('troll_target_left', 114, 178, 125, 192, 'target', 0.72),
-    seg('troll_target_right', 186, 178, 175, 192, 'target', 0.72),
+    // Flanking Troll Standup Targets (angled cleanly with wide clearance!)
+    seg('troll_target_left', 244, 434, 260, 462, 'target', 0.72),
+    seg('troll_target_right', 344, 434, 328, 462, 'target', 0.72),
 
-    // Right Orbit / Damsel Ramp / Merlin dividers
-    seg('merlin_right_wall', 216, 190, 218, 236, 'wall', 0.46),
-    seg('damsel_right_div', 246, 196, 250, 252, 'wall', 0.46),
-    seg('right_orbit_wall', 278, 168, 286, 260, 'wall', 0.46),
+    // Right Orbit / Damsel Ramp / Merlin guides
+    seg('merlin_right_wall', 426, 450, 430, 560, 'wall', 0.46),
+    seg('damsel_right_div', 488, 520, 496, 636, 'wall', 0.46),
+    seg('right_orbit_guide', 562, 465, 574, 620, 'wall', 0.46),
 
-    // Merlin's 3 Yellow Star Standup Targets (lower-right bank)
-    seg('merlin_star_0', 262, 288, 267, 306, 'target', 0.72),
-    seg('merlin_star_1', 268, 312, 273, 330, 'target', 0.72),
-    seg('merlin_star_2', 274, 336, 279, 354, 'target', 0.72),
+    // Merlin's 3 Yellow Star Standup Targets (lower right purple wall)
+    seg('merlin_star_0', 540, 826, 548, 858, 'target', 0.72),
+    seg('merlin_star_1', 550, 868, 558, 900, 'target', 0.72),
+    seg('merlin_star_2', 560, 910, 568, 942, 'target', 0.72),
 
-    // Top Rollover Lane Fin Dividers (3 lanes above Jet Bumpers)
-    seg('top_fin_0', 186, 42, 186, 74, 'wall', 0.45),
-    seg('top_fin_1', 205, 42, 205, 74, 'wall', 0.45),
-    seg('top_fin_2', 223, 42, 223, 74, 'wall', 0.45),
-    seg('top_fin_3', 242, 42, 242, 74, 'wall', 0.45)
+    // Top Rollover Lane Fin Dividers (wide 40px corridors > 2.9x ballRadius!)
+    seg('top_fin_0', 448, 118, 448, 186, 'wall', 0.45),
+    seg('top_fin_1', 488, 118, 488, 186, 'wall', 0.45),
+    seg('top_fin_2', 528, 118, 528, 186, 'wall', 0.45),
+    seg('top_fin_3', 568, 118, 568, 186, 'wall', 0.45)
   ];
 
   const circles: CircleCollider[] = [
-    // 3 Jet Bumpers (Pop Bumpers in Upper-Right Castle Courtyard)
+    // Castle Flanking Round Stone Turrets (smooth circles -> zero stuck pockets!)
+    {
+      id: 'turret_left',
+      x: 128,
+      y: 288,
+      radius: 38,
+      restitution: 0.56,
+      kind: 'post',
+      kickSpeed: 0,
+      enabled: true,
+      hitFlash: 0
+    },
+    {
+      id: 'turret_right',
+      x: 406,
+      y: 224,
+      radius: 34,
+      restitution: 0.56,
+      kind: 'post',
+      kickSpeed: 0,
+      enabled: true,
+      hitFlash: 0
+    },
+
+    // 3 Jet Bumpers (EXACT positions in upper-right courtyard under clear spiral ramp!)
     {
       id: 'jet_bumper_0',
-      x: 214,
-      y: 108,
-      radius: 13,
+      x: 488,
+      y: 262,
+      radius: 26,
       restitution: 0.9,
       kind: 'bumper',
-      kickSpeed: 265,
+      kickSpeed: 640,
       enabled: true,
       hitFlash: 0
     },
     {
       id: 'jet_bumper_1',
-      x: 252,
-      y: 120,
-      radius: 13,
+      x: 554,
+      y: 326,
+      radius: 27,
       restitution: 0.9,
       kind: 'bumper',
-      kickSpeed: 265,
+      kickSpeed: 640,
       enabled: true,
       hitFlash: 0
     },
     {
       id: 'jet_bumper_2',
-      x: 224,
-      y: 152,
-      radius: 13,
+      x: 446,
+      y: 386,
+      radius: 27,
       restitution: 0.9,
       kind: 'bumper',
-      kickSpeed: 265,
+      kickSpeed: 640,
       enabled: true,
       hitFlash: 0
     },
 
-    // Two Physical Pop-Up Trolls (disabled until raised by Trolls! / Madness / BFK!)
+    // Two Physical Pop-Up Trolls (EXACT pixel centers of MM_PixelVersion.webp green trolls!)
     {
       id: 'troll_left',
-      x: 114,
-      y: 242,
-      radius: 11,
+      x: 206,
+      y: 378,
+      radius: 24,
       restitution: 0.85,
       kind: 'troll',
-      kickSpeed: 220,
+      kickSpeed: 540,
       enabled: false,
       hitFlash: 0
     },
     {
       id: 'troll_right',
-      x: 186,
-      y: 242,
-      radius: 11,
+      x: 374,
+      y: 348,
+      radius: 24,
       restitution: 0.85,
       kind: 'troll',
-      kickSpeed: 220,
+      kickSpeed: 540,
       enabled: false,
       hitFlash: 0
     },
 
-    // Rubber bumper posts framing slingshots, inlanes, and ramps
-    { id: 'post_l_inlane', x: 29, y: 410, radius: 4, restitution: 0.74, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_r_inlane', x: 269, y: 410, radius: 4, restitution: 0.74, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_l_sling', x: 50, y: 424, radius: 4.5, restitution: 0.76, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_r_sling', x: 248, y: 424, radius: 4.5, restitution: 0.76, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_catapult', x: 46, y: 356, radius: 4.5, restitution: 0.75, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_peasant_l', x: 69, y: 242, radius: 4.5, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_lock_l', x: 98, y: 212, radius: 4.5, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_damsel_l', x: 218, y: 236, radius: 4.5, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
-    { id: 'post_damsel_r', x: 250, y: 252, radius: 4.5, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 }
+    // Rubber Bumper Posts framing slingshots, inlanes, and shot entrances
+    { id: 'post_l_inlane', x: 76, y: 1002, radius: 9, restitution: 0.75, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_r_inlane', x: 554, y: 1002, radius: 9, restitution: 0.75, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_l_sling', x: 126, y: 1028, radius: 10, restitution: 0.78, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_r_sling', x: 502, y: 1028, radius: 10, restitution: 0.78, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_catapult', x: 112, y: 868, radius: 9, restitution: 0.74, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_peasant_l', x: 156, y: 616, radius: 9, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_lock_l', x: 204, y: 535, radius: 9, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_damsel_l', x: 430, y: 560, radius: 9, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 },
+    { id: 'post_damsel_r', x: 496, y: 636, radius: 9, restitution: 0.72, kind: 'post', kickSpeed: 0, enabled: true, hitFlash: 0 }
   ];
 
   const sensors: SensorZone[] = [
     // Top 3 Rollover Lanes
-    { id: 'top_lane_0', x: 196, y: 58, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.4 },
-    { id: 'top_lane_1', x: 214, y: 58, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.4 },
-    { id: 'top_lane_2', x: 232, y: 58, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.4 },
+    { id: 'top_lane_0', x: 468, y: 152, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.4 },
+    { id: 'top_lane_1', x: 508, y: 152, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.4 },
+    { id: 'top_lane_2', x: 546, y: 152, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.4 },
 
     // F-I-R-E Inlanes & Outlanes
-    { id: 'lane_F', x: 20, y: 452, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.45 },
-    { id: 'lane_I', x: 39, y: 452, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.45 },
-    { id: 'lane_R', x: 259, y: 452, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.45 },
-    { id: 'lane_E', x: 278, y: 452, radius: 8, kind: 'rollover', layer: 0, cooldown: 0.45 },
+    { id: 'lane_F', x: 48, y: 1082, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.45 },
+    { id: 'lane_I', x: 100, y: 1082, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.45 },
+    { id: 'lane_R', x: 530, y: 1082, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.45 },
+    { id: 'lane_E', x: 578, y: 1082, radius: 18, kind: 'rollover', layer: 0, cooldown: 0.45 },
 
     // Left & Right Joust Orbits
-    { id: 'orbit_left', x: 52, y: 222, radius: 11, kind: 'orbit', layer: 0, cooldown: 0.9 },
-    { id: 'orbit_right', x: 266, y: 228, radius: 11, kind: 'orbit', layer: 0, cooldown: 0.9 },
+    { id: 'orbit_left', x: 118, y: 590, radius: 24, kind: 'orbit', layer: 0, cooldown: 0.9 },
+    { id: 'orbit_right', x: 532, y: 632, radius: 24, kind: 'orbit', layer: 0, cooldown: 0.9 },
 
-    // Ramp Entries (elevate ball to layer 1!)
+    // Ramp Entries (elevate ball cleanly onto layer 1 OVER wireforms & dragon!)
     {
       id: 'ramp_peasant_entry',
-      x: 84,
-      y: 222,
-      radius: 12,
+      x: 182,
+      y: 618,
+      radius: 26,
       kind: 'ramp_entry',
-      minUpwardVy: -155,
+      minUpwardVy: -360,
       layer: 0,
       cooldown: 0.7
     },
     {
       id: 'ramp_damsel_entry',
-      x: 232,
-      y: 238,
-      radius: 12,
+      x: 454,
+      y: 632,
+      radius: 26,
       kind: 'ramp_entry',
-      minUpwardVy: -155,
+      minUpwardVy: -360,
       layer: 0,
       cooldown: 0.7
     },
 
     // Saucers & Virtual Locks
-    { id: 'catapult_saucer', x: 28, y: 314, radius: 11, kind: 'saucer', layer: 0, cooldown: 1.0 },
-    { id: 'castle_lock_saucer', x: 111, y: 158, radius: 10, kind: 'saucer', layer: 0, cooldown: 1.0 },
-    { id: 'castle_interior_scoop', x: 150, y: 132, radius: 11, kind: 'saucer', layer: 0, cooldown: 1.4 },
-    { id: 'merlin_saucer', x: 204, y: 212, radius: 10, kind: 'saucer', layer: 0, cooldown: 1.2 }
+    { id: 'catapult_saucer', x: 74, y: 766, radius: 24, kind: 'saucer', layer: 0, cooldown: 1.0 },
+    { id: 'castle_lock_saucer', x: 224, y: 446, radius: 20, kind: 'saucer', layer: 0, cooldown: 1.0 },
+    { id: 'castle_interior_scoop', x: 292, y: 326, radius: 24, kind: 'saucer', layer: 0, cooldown: 1.4 },
+    { id: 'merlin_saucer', x: 392, y: 472, radius: 22, kind: 'saucer', layer: 0, cooldown: 1.2 }
   ];
 
   const flippers: Flipper[] = [
     {
       id: 'left',
-      pivotX: 94,
-      pivotY: 520,
-      length: 42,
-      baseRadius: 5.2,
-      tipRadius: 3.0,
-      restAngle: (27 * Math.PI) / 180,
+      pivotX: 204,
+      pivotY: 1290,
+      length: 84,
+      baseRadius: 12.5,
+      tipRadius: 7.5,
+      restAngle: (31 * Math.PI) / 180,
       activeAngle: (-28 * Math.PI) / 180,
-      angle: (27 * Math.PI) / 180,
+      angle: (31 * Math.PI) / 180,
       angularVel: 0,
       pressed: false
     },
     {
       id: 'right',
-      pivotX: 204,
-      pivotY: 520,
-      length: 42,
-      baseRadius: 5.2,
-      tipRadius: 3.0,
-      restAngle: ((180 - 27) * Math.PI) / 180,
+      pivotX: 426,
+      pivotY: 1290,
+      length: 84,
+      baseRadius: 12.5,
+      tipRadius: 7.5,
+      restAngle: ((180 - 31) * Math.PI) / 180,
       activeAngle: ((180 + 28) * Math.PI) / 180,
-      angle: ((180 - 27) * Math.PI) / 180,
+      angle: ((180 - 31) * Math.PI) / 180,
       angularVel: 0,
       pressed: false
     }
@@ -278,70 +306,78 @@ export function createMedievalMadnessGeometry(): TableGeometry {
 
   const ramps: RampPath[] = [
     {
+      // Peasant Left Ramp -> climbs up left ramp & returns OVER left wireform to Left Inlane I!
       id: 'peasant_ramp',
       entrySensorId: 'ramp_peasant_entry',
-      minEntrySpeed: 185,
+      minEntrySpeed: 420,
       apexIndex: 2,
       points: [
-        { x: 84, y: 222 },
-        { x: 64, y: 144 },
-        { x: 34, y: 84 },
-        { x: 20, y: 138 },
-        { x: 20, y: 256 },
-        { x: 30, y: 368 },
-        { x: 39, y: 418 }
+        { x: 182, y: 618 },
+        { x: 142, y: 430 },
+        { x: 64, y: 218 },
+        { x: 36, y: 355 },
+        { x: 44, y: 650 },
+        { x: 68, y: 900 },
+        { x: 100, y: 1020 }
       ],
       exitVx: 0,
-      exitVy: 135
+      exitVy: 340
     },
     {
+      // Damsel Right Ramp -> climbs past Red Dragon, loops clear spiral ramp, glides down Right Gold Wireform!
       id: 'damsel_ramp',
       entrySensorId: 'ramp_damsel_entry',
-      minEntrySpeed: 185,
+      minEntrySpeed: 420,
       apexIndex: 2,
       points: [
-        { x: 232, y: 238 },
-        { x: 258, y: 158 },
-        { x: 274, y: 92 },
-        { x: 282, y: 190 },
-        { x: 278, y: 312 },
-        { x: 259, y: 418 }
+        { x: 454, y: 632 },
+        { x: 525, y: 450 },
+        { x: 552, y: 280 },
+        { x: 614, y: 470 },
+        { x: 620, y: 690 },
+        { x: 576, y: 880 },
+        { x: 530, y: 1020 }
       ],
+      // 4th shot diverts up to Damsel Tower & drops via diagonal gold wireform into Left Inlane!
       towerPoints: [
-        { x: 232, y: 238 },
-        { x: 258, y: 158 },
-        { x: 278, y: 66 },
-        { x: 256, y: 46 },
-        { x: 228, y: 74 }
+        { x: 454, y: 632 },
+        { x: 555, y: 390 },
+        { x: 616, y: 112 },
+        { x: 462, y: 344 },
+        { x: 348, y: 520 },
+        { x: 236, y: 688 },
+        { x: 138, y: 838 },
+        { x: 100, y: 1020 }
       ],
       exitVx: 0,
-      exitVy: 135,
-      towerExitVx: -35,
-      towerExitVy: 95
+      exitVy: 340,
+      towerExitVx: 0,
+      towerExitVy: 340
     },
     {
+      // Catapult scoop fires ball OVER the left wireform habitrail directly into Left Inlane I!
       id: 'catapult_habitrail',
       entrySensorId: '__manual_catapult__',
-      minEntrySpeed: 140,
+      minEntrySpeed: 360,
       apexIndex: 0,
       points: [
-        { x: 28, y: 314 },
-        { x: 18, y: 356 },
-        { x: 28, y: 396 },
-        { x: 39, y: 422 }
+        { x: 74, y: 766 },
+        { x: 56, y: 865 },
+        { x: 82, y: 960 },
+        { x: 100, y: 1025 }
       ],
       exitVx: 0,
-      exitVy: 125
+      exitVy: 320
     }
   ];
 
   return {
-    width: 320,
-    height: 576,
-    ballRadius: 5.5,
-    shooterSpawn: { x: 303, y: 540 },
-    shooterLaneXMin: 292,
-    drainY: 582,
+    width: MM_WIDTH,
+    height: MM_HEIGHT,
+    ballRadius: 13.5,
+    shooterSpawn: { x: 630, y: 1338 },
+    shooterLaneXMin: 606,
+    drainY: 1412,
     walls,
     circles,
     sensors,

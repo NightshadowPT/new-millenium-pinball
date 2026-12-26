@@ -48,10 +48,10 @@ export class PixelRenderer {
     const scaleY = availH / this.logicalH;
     const rawScale = Math.min(scaleX, scaleY);
 
-    // Prefer crisp integer scaling whenever >= 2x; smooth fit otherwise
+    // Prefer crisp half-integer/integer upscaling when enlarged, or exact aspect fit when taller than screen!
     const scale = rawScale >= 2 ? Math.floor(rawScale * 2) / 2 : rawScale;
-    const outW = Math.max(this.logicalW, Math.round(this.logicalW * scale));
-    const outH = Math.max(this.logicalH, Math.round(this.logicalH * scale));
+    const outW = Math.max(240, Math.round(this.logicalW * scale));
+    const outH = Math.max(240, Math.round(this.logicalH * scale));
 
     this.displayCanvas.width = outW;
     this.displayCanvas.height = outH;

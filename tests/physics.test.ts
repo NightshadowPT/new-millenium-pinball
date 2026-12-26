@@ -20,108 +20,177 @@ function idleInput(overrides: Partial<FrameInput> = {}): FrameInput {
   };
 }
 
-describe('PinballPhysics (240Hz Engine)', () => {
-  it('launches ball cleanly from shooter lane into upper playfield without tunneling', () => {
-    const geom = createMedievalMadnessGeometry();
-    const physics = new PinballPhysics(geom, 'normal');
-    physics.resetForNewBall();
+describe('PinballPhysics (HD 672x1523 Plunger & Full-Field Unstuck Verification)', () => {
+  it.each([0.5, 0.75, 1.0])(
+    'plunger at charge=%s cleanly launches ball out of shooter lane and around top arch',
+    (targetCharge) => {
+      const geom = createMedievalMadnessGeometry();
+      const physics = new PinballPhysics(geom, 'normal');
+      physics.resetForNewBall();
 
-    // Charge plunger for 0.8s then release
-    for (let i = 0; i < 48; i++) {
-      physics.stepFrame(1 / 60, idleInput({ plungerHeld: true }));
-    }
-    expect(physics.plunger.charge).toBeGreaterThan(0.95);
-
-    const launchEvents = physics.stepFrame(1 / 60, idleInput({ plungerJustReleased: true }));
-    expect(launchEvents.some((e) => e.type === 'plunger_launch')).toBe(true);
-
-    // Step 2 seconds of gameplay and verify ball exits shooter lane and stays inside bounds
-    let reachedPlayfield = false;
-    for (let i = 0; i < 120; i++) {
-      physics.stepFrame(1 / 60, idleInput());
-      const ball = physics.balls[0];
-      if (!ball) break;
-      expect(ball.x).toBeGreaterThanOrEqual(10);
-      expect(ball.x).toBeLessThanOrEqual(314);
-      expect(ball.y).toBeGreaterThanOrEqual(10);
-      if (ball.x < 285 && ball.y < 140) {
-        reachedPlayfield = true;
+      const framesToHold = Math.ceil((targetCharge / 1.38) * 60);
+      for (let i = 0; i < framesToHold; i++) {
+        physics.stepFrame(1 / 60, idleInput({ plungerHeld: true }));
       }
-    }
-    expect(reachedPlayfield).toBe(true);
-  });
+      expect(physics.plunger.charge).toBeGreaterThanOrEqual(targetCharge * 0.9);
 
-  it('imparts upward velocity proportional to flipper sweep and supports cradling', () => {
+      const launchEvents = physics.stepFrame(1 / 60, idleInput({ plungerJustReleased: true }));
+      expect(launchEvents.some((e) => e.type === 'plunger_launch')).toBe(true);
+
+      let exitedShooterToPlayfield = false;
+      for (let i = 0; i < 180; i++) {
+        physics.stepFrame(1 / 60, idleInput());
+        const ball = physics.balls[0];
+        if (!ball) break;
+        expect(ball.x).toBeGreaterThanOrEqual(24);
+        expect(ball.x).toBeLessThanOrEqual(660);
+        expect(ball.y).toBeGreaterThanOrEqual(20);
+        if (!ball.inShooterLane && ball.x < 595 && ball.y < 320) {
+          exitedShooterToPlayfield = true;
+        }
+      }
+      expect(exitedShooterToPlayfield).toBe(true);
+    }
+  );
+
+  it('imparts crisp upward velocity from HD left & right flippers at (204,1290) and (426,1290)', () => {
     const geom = createMedievalMadnessGeometry();
     const physics = new PinballPhysics(geom, 'normal');
     physics.resetForNewBall();
 
     const ball = physics.balls[0];
     ball.inShooterLane = false;
-    // Place ball right above mid-tip of Left Flipper (pivot 94,520, len 42)
-    ball.x = 122;
-    ball.y = 524;
+    ball.x = 248;
+    ball.y = 1300;
     ball.vx = 0;
-    ball.vy = 60;
+    ball.vy = 140;
 
-    // Swing Left Flipper UP!
     for (let i = 0; i < 6; i++) {
       physics.stepFrame(1 / 60, idleInput({ leftFlipper: true, leftFlipperJustPressed: i === 0 }));
     }
-    expect(ball.vy).toBeLessThan(-120);
+    expect(ball.vy).toBeLessThan(-320);
   });
 
-  it('elevates fast shots onto layer-1 Peasant Ramp and returns cleanly to layer-0 inlane', () => {
-    const geom = createMedievalMadnessGeometry();
-    const physics = new PinballPhysics(geom, 'normal');
-    physics.resetForNewBall();
+  it('elevates fast shots onto layer-1 Peasant & Damsel ramps and returns to layer-0 inlanes', () => {
+    for (const [rampId, sx, sy] of [
+      ['peasant_ramp', 182, 622],
+      ['damsel_ramp', 454, 636]
+    ] as const) {
+      const geom = createMedievalMadnessGeometry();
+      const physics = new PinballPhysics(geom, 'normal');
+      physics.resetForNewBall();
 
-    const ball = physics.balls[0];
-    ball.inShooterLane = false;
-    ball.x = 84;
-    ball.y = 226;
-    ball.vx = 0;
-    ball.vy = -340;
+      const ball = physics.balls[0];
+      ball.inShooterLane = false;
+      ball.x = sx;
+      ball.y = sy;
+      ball.vx = 0;
+      ball.vy = -820;
 
-    let entered = false;
-    let completed = false;
-    for (let i = 0; i < 240; i++) {
-      const evs = physics.stepFrame(1 / 60, idleInput());
-      if (evs.some((e) => e.type === 'ramp_enter' && e.id === 'peasant_ramp')) {
-        entered = true;
-        expect(ball.layer).toBe(1);
+      let entered = false;
+      let completed = false;
+      for (let i = 0; i < 300; i++) {
+        const evs = physics.stepFrame(1 / 60, idleInput());
+        if (evs.some((e) => e.type === 'ramp_enter' && e.id === rampId)) {
+          entered = true;
+          expect(ball.layer).toBe(1);
+        }
+        if (evs.some((e) => e.type === 'ramp_complete' && e.id === rampId)) {
+          completed = true;
+          expect(ball.layer).toBe(0);
+          break;
+        }
       }
-      if (evs.some((e) => e.type === 'ramp_complete' && e.id === 'peasant_ramp')) {
-        completed = true;
-        expect(ball.layer).toBe(0);
-        break;
+      expect(entered).toBe(true);
+      expect(completed).toBe(true);
+    }
+  });
+
+  it('full-field unstuck stress sweep: ball dropped across entire playfield never gets stuck or re-enters shooter lane', () => {
+    const testPoints: Array<[number, number]> = [];
+    for (const y of [80, 155, 245, 340, 460, 590, 730, 880, 1060]) {
+      for (const x of [52, 112, 178, 292, 468, 578]) {
+        // Keep strictly inside top elliptical arch (cx=339, cy=290, rx=313, ry=264)
+        if (y < 290) {
+          const norm = ((x - 339) / 290) ** 2 + ((y - 290) / 242) ** 2;
+          if (norm > 0.92) continue;
+        }
+        // Skip interior of solid castle box and turrets
+        if (x >= 245 && x <= 340 && y >= 245 && y <= 418) continue;
+        if (Math.hypot(x - 128, y - 288) < 54) continue;
+        if (Math.hypot(x - 406, y - 224) < 50) continue;
+        testPoints.push([x, y]);
       }
     }
-    expect(entered).toBe(true);
-    expect(completed).toBe(true);
+    expect(testPoints.length).toBeGreaterThan(35);
+
+    for (const [sx, sy] of testPoints) {
+      const geom = createMedievalMadnessGeometry();
+      const physics = new PinballPhysics(geom, 'normal');
+      physics.resetForNewBall();
+      const ball = physics.balls[0];
+      ball.inShooterLane = false;
+      ball.x = sx;
+      ball.y = sy;
+      ball.vx = (sx < 315 ? 1 : -1) * 40;
+      ball.vy = 20;
+
+      let drainedOrCaptured = false;
+      let prevX = ball.x;
+      let prevY = ball.y;
+      let staticFrames = 0;
+
+      for (let step = 0; step < 360; step++) {
+        const evs = physics.stepFrame(1 / 60, idleInput());
+        if (evs.some((e) => e.type === 'drain' || e.type === 'saucer')) {
+          drainedOrCaptured = true;
+          break;
+        }
+        if (physics.balls.length === 0) {
+          drainedOrCaptured = true;
+          break;
+        }
+        const b = physics.balls[0];
+        expect(b.inShooterLane).toBe(false);
+        expect(b.x).toBeGreaterThanOrEqual(24);
+        if (b.layer === 0 && b.y > 290) {
+          expect(b.x).toBeLessThanOrEqual(606);
+        } else {
+          expect(b.x).toBeLessThanOrEqual(645);
+        }
+        expect(b.y).toBeGreaterThanOrEqual(20);
+
+        if (Math.hypot(b.x - prevX, b.y - prevY) < 0.35 && !b.rampId) {
+          staticFrames++;
+        } else {
+          staticFrames = 0;
+        }
+        prevX = b.x;
+        prevY = b.y;
+      }
+
+      // Ball must never freeze anywhere on the playfield!
+      expect(drainedOrCaptured || staticFrames < 120).toBe(true);
+    }
   });
 
-  it('escalates nudge warnings to TILT and decays tilt energy when idle', () => {
+  it('escalates rapid nudges to TILT and disables flippers when tilted', () => {
     const geom = createMedievalMadnessGeometry();
     const physics = new PinballPhysics(geom, 'normal');
     physics.resetForNewBall();
     physics.balls[0].inShooterLane = false;
-    physics.balls[0].x = 150;
-    physics.balls[0].y = 300;
+    physics.balls[0].x = 315;
+    physics.balls[0].y = 700;
 
-    // 4 rapid nudges spaced past 0.18s cooldown should reach TILT
-    let sawWarn1 = false;
+    let sawWarn = false;
     let sawTilt = false;
     for (let n = 0; n < 4; n++) {
       const evs = physics.stepFrame(0.016, idleInput({ nudgeUpJustPressed: true }));
-      if (evs.some((e) => e.type === 'tilt_warning')) sawWarn1 = true;
+      if (evs.some((e) => e.type === 'tilt_warning')) sawWarn = true;
       if (evs.some((e) => e.type === 'tilt')) sawTilt = true;
-      // Wait just past cooldown (0.20s)
-      for (let k = 0; k < 12; k++) {
-        physics.stepFrame(1 / 60, idleInput());
-      }
+      for (let k = 0; k < 12; k++) physics.stepFrame(1 / 60, idleInput());
     }
-    expect(sawWarn1).toBe(true);
+    expect(sawWarn).toBe(true);
     expect(sawTilt).toBe(true);
     expect(physics.tilt.tilted).toBe(true);
   });

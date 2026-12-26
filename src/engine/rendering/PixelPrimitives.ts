@@ -148,40 +148,50 @@ export function drawChromeBall(
   const cy = Math.round(y);
   const r = Math.round(radius);
 
-  // Drop shadow (offset further when flying over elevated ramps!)
-  const shX = elevated ? 4 : 1;
-  const shY = elevated ? 6 : 2;
-  ctx.fillStyle = elevated ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.35)';
+  // Drop shadow — deeper & offset when soaring OVER wireform ramps (layer 1)!
+  const shX = elevated ? Math.round(r * 0.65) : Math.round(r * 0.22);
+  const shY = elevated ? Math.round(r * 0.95) : Math.round(r * 0.32);
+  ctx.fillStyle = elevated ? 'rgba(0,0,0,0.52)' : 'rgba(0,0,0,0.4)';
   ctx.beginPath();
-  ctx.arc(cx + shX, cy + shY, r, 0, Math.PI * 2);
+  ctx.arc(cx + shX, cy + shY, r * 1.02, 0, Math.PI * 2);
   ctx.fill();
 
-  // Dark 1px steel rim
-  ctx.fillStyle = '#141822';
+  // Crisp dark outer rim
+  ctx.fillStyle = '#0f131c';
   ctx.beginPath();
-  ctx.arc(cx, cy, r + 0.4, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r + 1, 0, Math.PI * 2);
   ctx.fill();
 
-  // Mid steel sphere
-  ctx.fillStyle = '#6c798f';
+  // Metallic multi-band chrome sphere (matches painted chrome ball in MM_PixelVersion!)
+  const grad = ctx.createRadialGradient(
+    cx - r * 0.34,
+    cy - r * 0.36,
+    r * 0.1,
+    cx,
+    cy,
+    r
+  );
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, '#dce6f4');
+  grad.addColorStop(0.62, '#7d8ca2');
+  grad.addColorStop(0.86, '#394252');
+  grad.addColorStop(1, '#1a202c');
+  ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
 
-  // Bright chrome body shifted top-left
-  ctx.fillStyle = '#b9c8dc';
+  // Warm gold-crimson playfield bounce rim on bottom edge
+  ctx.strokeStyle = 'rgba(235, 165, 80, 0.45)';
+  ctx.lineWidth = Math.max(1, r * 0.14);
   ctx.beginPath();
-  ctx.arc(cx - 1, cy - 1, r - 1.7, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Warm lower horizon bounce reflection (Amiga chrome look!)
-  ctx.fillStyle = '#c88c48';
-  ctx.fillRect(cx - 2, cy + 2, 4, 1);
+  ctx.arc(cx, cy, r * 0.78, 0.35, Math.PI - 0.35);
+  ctx.stroke();
 
   // Crisp pixel specular glint
+  const glintSize = Math.max(2, Math.round(r * 0.3));
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(cx - 3, cy - 3, 2, 2);
-  ctx.fillRect(cx - 1, cy - 3, 1, 1);
+  ctx.fillRect(cx - Math.round(r * 0.48), cy - Math.round(r * 0.48), glintSize, glintSize);
 }
 
 export function drawPixelFlipper(ctx: CanvasRenderingContext2D, flipper: Flipper): void {
@@ -193,8 +203,8 @@ export function drawPixelFlipper(ctx: CanvasRenderingContext2D, flipper: Flipper
   const ny = dx / len;
 
   const drawTaper = (extraRadius: number, fill: string): void => {
-    const r0 = flipper.baseRadius + extraRadius;
-    const r1 = flipper.tipRadius + extraRadius;
+    const r0 = Math.max(1, flipper.baseRadius + extraRadius);
+    const r1 = Math.max(1, flipper.tipRadius + extraRadius);
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.moveTo(flipper.pivotX + nx * r0, flipper.pivotY + ny * r0);
@@ -213,30 +223,33 @@ export function drawPixelFlipper(ctx: CanvasRenderingContext2D, flipper: Flipper
     ctx.fill();
   };
 
-  // Shadow
+  // Shadow underneath bat
   ctx.save();
-  ctx.translate(1, 2);
-  drawTaper(0.6, 'rgba(0,0,0,0.45)');
+  ctx.translate(3, 5);
+  drawTaper(1.2, 'rgba(0,0,0,0.52)');
   ctx.restore();
 
-  // Dark outline + crimson rubber band + ivory core + gold pivot screw
-  drawTaper(1.0, '#120a0d');
-  drawTaper(0.1, '#c81c24');
-  drawTaper(-1.4, '#f2e4bd');
+  // Dark outline + authentic Williams Medieval Madness bright GOLD-YELLOW rubber + glossy ivory bat!
+  drawTaper(1.8, '#140c08');
+  drawTaper(0.2, '#f5c224'); // Bright yellow rubber sleeve matching MM_PixelVersion.webp!
+  drawTaper(-2.6, '#d69614');
+  drawTaper(-3.6, '#fff2c2'); // Sculpted ivory-gold inner bat
 
-  // Center crease highlight
+  // Crisp top glossy highlight ridge
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(flipper.pivotX + dx * 0.14, flipper.pivotY + dy * 0.14 - 0.5);
-  ctx.lineTo(flipper.pivotX + dx * 0.84, flipper.pivotY + dy * 0.84 - 0.5);
+  ctx.moveTo(flipper.pivotX + dx * 0.14, flipper.pivotY + dy * 0.14 - 1.5);
+  ctx.lineTo(flipper.pivotX + dx * 0.86, flipper.pivotY + dy * 0.86 - 1.5);
   ctx.stroke();
 
-  // Metallic pivot cap
-  ctx.fillStyle = '#404856';
+  // Metallic bolt pivot cap
+  ctx.fillStyle = '#2a303c';
   ctx.beginPath();
-  ctx.arc(flipper.pivotX, flipper.pivotY, 3, 0, Math.PI * 2);
+  ctx.arc(flipper.pivotX, flipper.pivotY, 6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#dce6f5';
-  ctx.fillRect(Math.round(flipper.pivotX) - 1, Math.round(flipper.pivotY) - 1, 2, 2);
+  ctx.fillStyle = '#e8effa';
+  ctx.beginPath();
+  ctx.arc(flipper.pivotX - 1, flipper.pivotY - 1, 3, 0, Math.PI * 2);
+  ctx.fill();
 }

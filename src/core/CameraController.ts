@@ -10,38 +10,39 @@ export interface ViewportSpec {
   playfieldOffsetX: number;
 }
 
+// Native HD 1:1 viewports for the 672x1523 pixel-art playfield!
 export function getViewportSpec(mode: ViewportMode): ViewportSpec {
   switch (mode) {
     case 'classic_scroll':
       return {
-        logicalWidth: 320,
-        logicalHeight: 240,
-        dmdHeight: 34,
-        playfieldViewportHeight: 206,
+        logicalWidth: 672,
+        logicalHeight: 620,
+        dmdHeight: 96,
+        playfieldViewportHeight: 524,
         playfieldOffsetX: 0
       };
     case 'hires_scroll':
       return {
-        logicalWidth: 360,
-        logicalHeight: 350,
-        dmdHeight: 40,
-        playfieldViewportHeight: 310,
-        playfieldOffsetX: 20
+        logicalWidth: 720,
+        logicalHeight: 860,
+        dmdHeight: 104,
+        playfieldViewportHeight: 756,
+        playfieldOffsetX: 24
       };
     case 'full_table':
     default:
       return {
-        logicalWidth: 320,
-        logicalHeight: 616,
-        dmdHeight: 40,
-        playfieldViewportHeight: 576,
+        logicalWidth: 672,
+        logicalHeight: 1627,
+        dmdHeight: 104,
+        playfieldViewportHeight: 1523,
         playfieldOffsetX: 0
       };
   }
 }
 
 export class CameraController {
-  public y = 300;
+  public y = 760;
   public shakeX = 0;
   public shakeY = 0;
   private shakeIntensity = 0;
@@ -55,7 +56,7 @@ export class CameraController {
   }
 
   public triggerShake(intensity: number): void {
-    this.shakeIntensity = Math.min(7, Math.max(this.shakeIntensity, intensity));
+    this.shakeIntensity = Math.min(14, Math.max(this.shakeIntensity, intensity * 2.1));
   }
 
   public update(
@@ -77,10 +78,10 @@ export class CameraController {
         if (b.y > focus.y) focus = b;
       }
 
-      // Classic DICE predictive look-ahead + bottom bias so flippers stay visible when ball drops
-      const leadY = focus.y + focus.vy * 0.13;
+      // Smooth Pinball Fantasies velocity-predictive tracking; locks cleanly onto flippers below y=1060
+      const leadY = focus.y + focus.vy * 0.12;
       let targetY = leadY - spec.playfieldViewportHeight * 0.52;
-      if (focus.y > 410) {
+      if (focus.y > 1060) {
         targetY = maxY;
       }
       targetY = clamp(targetY, 0, maxY);
@@ -93,7 +94,7 @@ export class CameraController {
       }
     }
 
-    if (this.shakeIntensity > 0.05) {
+    if (this.shakeIntensity > 0.1) {
       this.shakeX = (Math.random() * 2 - 1) * this.shakeIntensity;
       this.shakeY = (Math.random() * 2 - 1) * this.shakeIntensity;
       this.shakeIntensity *= Math.exp(-16 * dt);

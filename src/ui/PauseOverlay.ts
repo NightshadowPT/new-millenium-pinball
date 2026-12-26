@@ -52,27 +52,28 @@ export class PauseOverlay {
     viewportLabel: string,
     audioLabel: string
   ): void {
+    const s = w >= 600 ? 2 : 1;
     ctx.fillStyle = 'rgba(4, 6, 12, 0.72)';
     ctx.fillRect(0, 0, w, h);
 
-    const boxW = Math.min(264, w - 24);
-    const boxH = 114;
+    const boxW = Math.min(268 * s, w - 24);
+    const boxH = 114 * s;
     const bx = Math.floor((w - boxW) / 2);
     const by = Math.floor((h - boxH) / 2);
 
     drawBevelBox(ctx, bx, by, boxW, boxH, '#192030', '#ffbe33', '#090c14');
 
     if (confirmQuit) {
-      drawPixelText(ctx, 'ABORT CURRENT GAME?', w / 2, by + 22, '#ff5533', 1, 'center', '#000');
-      drawPixelText(ctx, 'PRESS Y TO QUIT TO MENU', w / 2, by + 48, '#ffee44', 1, 'center');
-      drawPixelText(ctx, 'PRESS N OR ESC TO RESUME', w / 2, by + 66, '#b8c8dc', 1, 'center');
+      drawPixelText(ctx, 'ABORT CURRENT GAME?', w / 2, by + 22 * s, '#ff5533', s, 'center', '#000');
+      drawPixelText(ctx, 'PRESS Y TO QUIT TO MENU', w / 2, by + 48 * s, '#ffee44', s, 'center');
+      drawPixelText(ctx, 'PRESS N OR ESC TO RESUME', w / 2, by + 66 * s, '#b8c8dc', s, 'center');
       return;
     }
 
-    drawPixelText(ctx, 'GAME PAUSED', w / 2, by + 14, '#ffde44', 2, 'center', '#000');
-    drawPixelText(ctx, '[P] RESUME GAME', w / 2, by + 42, '#ffffff', 1, 'center');
-    drawPixelText(ctx, `[V] VIEW: ${viewportLabel}`, w / 2, by + 56, '#78d8ff', 1, 'center');
-    drawPixelText(ctx, `[M] AUDIO: ${audioLabel}`, w / 2, by + 70, '#88ff99', 1, 'center');
-    drawPixelText(ctx, '[ESC] QUIT TO MENU', w / 2, by + 88, '#ff8866', 1, 'center');
+    drawPixelText(ctx, 'GAME PAUSED', w / 2, by + 14 * s, '#ffde44', 2 * s, 'center', '#000');
+    drawPixelText(ctx, '[P] RESUME GAME', w / 2, by + 42 * s, '#ffffff', s, 'center');
+    drawPixelText(ctx, `[V] VIEW: ${viewportLabel}`, w / 2, by + 56 * s, '#78d8ff', s, 'center');
+    drawPixelText(ctx, `[M] AUDIO: ${audioLabel}`, w / 2, by + 70 * s, '#88ff99', s, 'center');
+    drawPixelText(ctx, '[ESC] QUIT TO MENU', w / 2, by + 88 * s, '#ff8866', s, 'center');
   }
 }

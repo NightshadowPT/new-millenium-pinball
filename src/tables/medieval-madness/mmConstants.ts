@@ -11,6 +11,10 @@ export interface CastleBoss {
   shieldY: number;
 }
 
+export const MM_WIDTH = 672;
+export const MM_HEIGHT = 1523;
+
+// Exact pixel positions of all 6 Castle crests on the Reign of Payne shield in MM_PixelVersion.webp (672x1523)
 export const CASTLE_BOSSES: CastleBoss[] = [
   {
     index: 0,
@@ -18,8 +22,8 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'EARL EGO',
     reward: 2_000_000,
     gateHitsRequired: 3,
-    shieldX: 124,
-    shieldY: 422
+    shieldX: 238,
+    shieldY: 1085
   },
   {
     index: 1,
@@ -27,8 +31,8 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'SIR PSYCHO',
     reward: 3_000_000,
     gateHitsRequired: 3,
-    shieldX: 124,
-    shieldY: 452
+    shieldX: 246,
+    shieldY: 1152
   },
   {
     index: 2,
@@ -36,8 +40,8 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'DUKE BOURBON',
     reward: 4_000_000,
     gateHitsRequired: 4,
-    shieldX: 149,
-    shieldY: 472
+    shieldX: 315,
+    shieldY: 1218
   },
   {
     index: 3,
@@ -45,8 +49,8 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'DE GRIMM',
     reward: 5_000_000,
     gateHitsRequired: 4,
-    shieldX: 174,
-    shieldY: 422
+    shieldX: 386,
+    shieldY: 1085
   },
   {
     index: 4,
@@ -54,8 +58,8 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'LORD HURTZ',
     reward: 6_000_000,
     gateHitsRequired: 5,
-    shieldX: 174,
-    shieldY: 452
+    shieldX: 380,
+    shieldY: 1152
   },
   {
     index: 5,
@@ -63,98 +67,76 @@ export const CASTLE_BOSSES: CastleBoss[] = [
     shortName: 'KING PAYNE',
     reward: 10_000_000,
     gateHitsRequired: 6,
-    shieldX: 149,
-    shieldY: 410
+    shieldX: 315,
+    shieldY: 1066
   }
 ];
 
 export const CATAPULT_ITEMS = ['BOULDER', 'SHEEP', 'COW', 'BARREL', 'SKULL'] as const;
 
-export const MM_PALETTE = {
-  crimsonDark: '#4a0810',
-  crimsonMid: '#8a121b',
-  crimsonBright: '#c92226',
-  crimsonHot: '#e83d2e',
-  purpleDark: '#120624',
-  purpleMid: '#361466',
-  purpleBright: '#7c38c8',
-  lightning: '#efe2ff',
-  stoneDark: '#232833',
-  stoneMid: '#586274',
-  stoneLight: '#9ca8ba',
-  stoneHighlight: '#dce4ef',
-  goldDark: '#6b4208',
-  goldMid: '#cc8f1a',
-  goldBright: '#ffd648',
-  goldHot: '#fff6b8',
-  woodDark: '#4e290f',
-  woodLight: '#a6622c',
-  emerald: '#1e6e42',
-  parchment: '#e7d4a2'
-} as const;
-
+// Exact pixel-matched insert lamp positions over MM_PixelVersion.webp (672x1523)
 export const MM_LAMPS: LampSpec[] = [
-  // Top rollover lanes
-  { id: 'top_lane_0', x: 196, y: 58, color: '#ffaa22', radius: 4, shape: 'circle' },
-  { id: 'top_lane_1', x: 214, y: 58, color: '#ffaa22', radius: 4, shape: 'circle' },
-  { id: 'top_lane_2', x: 232, y: 58, color: '#ffaa22', radius: 4, shape: 'circle' },
+  // Top 3 rollover lanes
+  { id: 'top_lane_0', x: 468, y: 152, color: '#ffbb22', radius: 11, shape: 'circle' },
+  { id: 'top_lane_1', x: 508, y: 152, color: '#ffbb22', radius: 11, shape: 'circle' },
+  { id: 'top_lane_2', x: 546, y: 152, color: '#ffbb22', radius: 11, shape: 'circle' },
 
   // Catapult ladder (left)
-  { id: 'cat_wham', x: 74, y: 372, color: '#ffdd33', radius: 5, shape: 'circle' },
-  { id: 'cat_bam', x: 64, y: 354, color: '#ffaa22', radius: 5, shape: 'circle' },
-  { id: 'cat_slam', x: 56, y: 334, color: '#ff4422', radius: 6, shape: 'star' },
+  { id: 'cat_wham', x: 180, y: 962, color: '#ffee44', radius: 14, shape: 'circle' },
+  { id: 'cat_bam', x: 162, y: 916, color: '#ffaa22', radius: 15, shape: 'circle' },
+  { id: 'cat_slam', x: 138, y: 868, color: '#ff4422', radius: 17, shape: 'star' },
 
   // Left Joust orbit ladder
-  { id: 'joust_l_charge', x: 68, y: 306, color: '#ffdd33', radius: 4, shape: 'circle' },
-  { id: 'joust_l_clash', x: 62, y: 286, color: '#ff8822', radius: 5, shape: 'circle' },
-  { id: 'joust_l_victory', x: 56, y: 264, color: '#ff3322', radius: 6, shape: 'star' },
+  { id: 'joust_l_charge', x: 156, y: 768, color: '#ffee33', radius: 12, shape: 'circle' },
+  { id: 'joust_l_clash', x: 138, y: 725, color: '#ff9922', radius: 14, shape: 'circle' },
+  { id: 'joust_l_victory', x: 118, y: 682, color: '#ff4422', radius: 17, shape: 'star' },
 
   // Peasant left ramp ladder
-  { id: 'peasant_1', x: 102, y: 332, color: '#ff8822', radius: 4, shape: 'rect' },
-  { id: 'peasant_2', x: 96, y: 312, color: '#ff6622', radius: 4, shape: 'rect' },
-  { id: 'peasant_3', x: 91, y: 292, color: '#ff3322', radius: 5, shape: 'rect' },
-  { id: 'peasant_revolt', x: 86, y: 268, color: '#ffdd33', radius: 6, shape: 'arrow' },
+  { id: 'peasant_1', x: 232, y: 862, color: '#ff9922', radius: 12, shape: 'rect' },
+  { id: 'peasant_2', x: 222, y: 822, color: '#ff7722', radius: 12, shape: 'rect' },
+  { id: 'peasant_3', x: 212, y: 782, color: '#ff4422', radius: 13, shape: 'rect' },
+  { id: 'peasant_revolt', x: 202, y: 738, color: '#ffdd33', radius: 16, shape: 'arrow' },
 
-  // Castle Lock ladder
-  { id: 'lock_1', x: 114, y: 214, color: '#44dd55', radius: 5, shape: 'diamond' },
-  { id: 'lock_2', x: 112, y: 196, color: '#ffdd33', radius: 5, shape: 'diamond' },
-  { id: 'lock_3', x: 110, y: 178, color: '#ff3322', radius: 5, shape: 'diamond' },
+  // Castle Lock ladder (blue/gold triangles)
+  { id: 'lock_1', x: 238, y: 566, color: '#44ee66', radius: 14, shape: 'diamond' },
+  { id: 'lock_2', x: 234, y: 520, color: '#ffdd33', radius: 14, shape: 'diamond' },
+  { id: 'lock_3', x: 226, y: 474, color: '#ff4422', radius: 14, shape: 'diamond' },
 
-  // Center Castle & Hurry-up arrows
-  { id: 'castle_hurry', x: 150, y: 186, color: '#ff3322', radius: 6, shape: 'arrow' },
-  { id: 'battle_crown', x: 150, y: 214, color: '#ffdd33', radius: 7, shape: 'crown' },
+  // Center Castle & Hurry-up & Battle for the Kingdom
+  { id: 'castle_hurry', x: 294, y: 468, color: '#ff3322', radius: 18, shape: 'arrow' },
+  { id: 'battle_crown', x: 314, y: 520, color: '#ffdd33', radius: 22, shape: 'crown' },
 
-  // Merlin's Magic & Extra Ball
-  { id: 'merlin_lit', x: 204, y: 230, color: '#cc55ff', radius: 6, shape: 'star' },
-  { id: 'extra_ball_lit', x: 204, y: 212, color: '#ffaa22', radius: 5, shape: 'circle' },
-  { id: 'trolls_lit', x: 188, y: 214, color: '#33ff66', radius: 5, shape: 'circle' },
+  // Merlin's Magic, Extra Ball, Trolls!
+  { id: 'trolls_lit', x: 402, y: 514, color: '#33ff66', radius: 14, shape: 'circle' },
+  { id: 'extra_ball_lit', x: 396, y: 558, color: '#ffaa22', radius: 15, shape: 'circle' },
+  { id: 'merlin_lit', x: 392, y: 602, color: '#cc66ff', radius: 16, shape: 'star' },
 
-  // Damsel right ramp ladder
-  { id: 'damsel_1', x: 192, y: 342, color: '#ffaa22', radius: 4, shape: 'rect' },
-  { id: 'damsel_2', x: 199, y: 320, color: '#ff6622', radius: 4, shape: 'rect' },
-  { id: 'damsel_3', x: 206, y: 298, color: '#ff3322', radius: 5, shape: 'rect' },
-  { id: 'damsel_save', x: 215, y: 274, color: '#ffee44', radius: 6, shape: 'arrow' },
+  // Damsel right sword ramp ladder
+  { id: 'damsel_1', x: 380, y: 918, color: '#ffaa22', radius: 12, shape: 'rect' },
+  { id: 'damsel_2', x: 392, y: 870, color: '#ff7722', radius: 12, shape: 'rect' },
+  { id: 'damsel_3', x: 404, y: 824, color: '#ff4422', radius: 13, shape: 'rect' },
+  { id: 'damsel_save', x: 422, y: 766, color: '#ffee44', radius: 17, shape: 'arrow' },
 
   // Right Joust orbit ladder
-  { id: 'joust_r_charge', x: 226, y: 320, color: '#ffdd33', radius: 4, shape: 'circle' },
-  { id: 'joust_r_clash', x: 236, y: 296, color: '#ff8822', radius: 5, shape: 'circle' },
-  { id: 'joust_r_victory', x: 248, y: 272, color: '#ff3322', radius: 6, shape: 'star' },
+  { id: 'joust_r_charge', x: 468, y: 858, color: '#ffee33', radius: 12, shape: 'circle' },
+  { id: 'joust_r_clash', x: 484, y: 812, color: '#ff9922', radius: 14, shape: 'circle' },
+  { id: 'joust_r_victory', x: 502, y: 756, color: '#ff4422', radius: 17, shape: 'star' },
 
   // 5 Multiball Madness Lights (center column)
-  { id: 'mad_joust', x: 150, y: 356, color: '#ff4433', radius: 4, shape: 'circle' },
-  { id: 'mad_catapult', x: 150, y: 342, color: '#ff8822', radius: 4, shape: 'circle' },
-  { id: 'mad_peasant', x: 150, y: 328, color: '#ffdd33', radius: 4, shape: 'circle' },
-  { id: 'mad_damsel', x: 150, y: 314, color: '#ff55bb', radius: 4, shape: 'circle' },
-  { id: 'mad_troll', x: 150, y: 300, color: '#44ff66', radius: 4, shape: 'circle' },
-  { id: 'royal_madness', x: 150, y: 282, color: '#ffdd44', radius: 6, shape: 'crown' },
+  { id: 'mad_joust', x: 322, y: 906, color: '#ff4433', radius: 11, shape: 'circle' },
+  { id: 'mad_catapult', x: 330, y: 868, color: '#ff8822', radius: 11, shape: 'circle' },
+  { id: 'mad_peasant', x: 338, y: 830, color: '#ffdd33', radius: 11, shape: 'circle' },
+  { id: 'mad_damsel', x: 346, y: 792, color: '#ff55bb', radius: 11, shape: 'circle' },
+  { id: 'mad_troll', x: 354, y: 754, color: '#44ff66', radius: 11, shape: 'circle' },
+  { id: 'royal_madness', x: 356, y: 722, color: '#ffdd44', radius: 16, shape: 'crown' },
 
   // 6 Blue Royal Achievements (for Battle for the Kingdom!)
-  { id: 'ach_castle', x: 126, y: 328, color: '#33b5ff', radius: 5, shape: 'diamond' },
-  { id: 'ach_joust', x: 126, y: 308, color: '#33b5ff', radius: 5, shape: 'diamond' },
-  { id: 'ach_catapult', x: 126, y: 288, color: '#33b5ff', radius: 5, shape: 'diamond' },
-  { id: 'ach_peasant', x: 174, y: 328, color: '#33b5ff', radius: 5, shape: 'diamond' },
-  { id: 'ach_damsel', x: 174, y: 308, color: '#33b5ff', radius: 5, shape: 'diamond' },
-  { id: 'ach_troll', x: 174, y: 288, color: '#33b5ff', radius: 5, shape: 'diamond' },
+  { id: 'ach_castle', x: 292, y: 816, color: '#33b5ff', radius: 14, shape: 'diamond' },
+  { id: 'ach_joust', x: 284, y: 766, color: '#33b5ff', radius: 14, shape: 'diamond' },
+  { id: 'ach_catapult', x: 308, y: 718, color: '#33b5ff', radius: 14, shape: 'diamond' },
+  { id: 'ach_peasant', x: 314, y: 672, color: '#33b5ff', radius: 14, shape: 'diamond' },
+  { id: 'ach_damsel', x: 312, y: 622, color: '#33b5ff', radius: 14, shape: 'diamond' },
+  { id: 'ach_troll', x: 314, y: 576, color: '#33b5ff', radius: 14, shape: 'diamond' },
 
   // 6 Reign of Payne Shield Castles
   ...CASTLE_BOSSES.map((b) => ({
@@ -162,23 +144,26 @@ export const MM_LAMPS: LampSpec[] = [
     x: b.shieldX,
     y: b.shieldY,
     color: b.index === 5 ? '#ffdd33' : '#ff3322',
-    radius: b.index === 5 ? 6 : 5,
+    radius: b.index === 5 ? 18 : 15,
     shape: 'rect' as const
   })),
 
   // F-I-R-E lanes
-  { id: 'lane_F', x: 20, y: 452, color: '#ff3322', radius: 4, shape: 'circle', label: 'F' },
-  { id: 'lane_I', x: 39, y: 452, color: '#ffaa22', radius: 4, shape: 'circle', label: 'I' },
-  { id: 'lane_R', x: 259, y: 452, color: '#ffaa22', radius: 4, shape: 'circle', label: 'R' },
-  { id: 'lane_E', x: 278, y: 452, color: '#ff3322', radius: 4, shape: 'circle', label: 'E' },
+  { id: 'lane_F', x: 48, y: 1082, color: '#ff3322', radius: 13, shape: 'circle' },
+  { id: 'lane_I', x: 100, y: 1082, color: '#ffaa22', radius: 13, shape: 'circle' },
+  { id: 'lane_R', x: 530, y: 1082, color: '#ffaa22', radius: 13, shape: 'circle' },
+  { id: 'lane_E', x: 578, y: 1082, color: '#ff3322', radius: 13, shape: 'circle' },
 
   // Merlin 3 Star Targets
-  { id: 'mstar_0', x: 255, y: 298, color: '#ffee44', radius: 3, shape: 'star' },
-  { id: 'mstar_1', x: 261, y: 322, color: '#ffee44', radius: 3, shape: 'star' },
-  { id: 'mstar_2', x: 267, y: 346, color: '#ffee44', radius: 3, shape: 'star' },
+  { id: 'mstar_0', x: 528, y: 845, color: '#ffee44', radius: 10, shape: 'star' },
+  { id: 'mstar_1', x: 518, y: 882, color: '#ffee44', radius: 10, shape: 'star' },
+  { id: 'mstar_2', x: 508, y: 918, color: '#ffee44', radius: 10, shape: 'star' },
+
+  // Super Jets Arrow
+  { id: 'super_jets', x: 618, y: 422, color: '#ff8822', radius: 15, shape: 'arrow' },
 
   // Shoot Again (Ball Saver)
-  { id: 'shoot_again', x: 149, y: 548, color: '#ff2222', radius: 6, shape: 'circle' }
+  { id: 'shoot_again', x: 315, y: 1338, color: '#ff2222', radius: 19, shape: 'circle' }
 ];
 
 export const DEFAULT_MM_HIGH_SCORES: HighScoreEntry[] = [

@@ -106,8 +106,8 @@ export function resolveBallFlipperCollision(ball: Ball, flipper: Flipper): boole
 
     // Extra crisp arcade punch near mid-to-tip on active upward swing (Pinball Fantasies feel)
     if (isSwingingUp && ny < -0.15) {
-      const leverage = 0.45 + cp.t * 0.75;
-      const boost = 95 * leverage;
+      const leverage = 0.48 + cp.t * 0.78;
+      const boost = 250 * leverage;
       ball.vx += nx * boost;
       ball.vy += ny * boost;
     }

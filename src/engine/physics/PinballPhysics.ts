@@ -19,8 +19,8 @@ import {
 import { PlungerController } from './PlungerController';
 
 export const FIXED_PHYSICS_DT = 1 / 240;
-const MAX_BALL_SPEED = 690;
-const ROLLING_DRAG = 0.99945;
+const MAX_BALL_SPEED = 2150;
+const ROLLING_DRAG = 0.99955;
 
 export interface TiltStatus {
   energy: number;
@@ -45,6 +45,7 @@ export class PinballPhysics {
   private accumulator = 0;
   private rampMetrics = new Map<string, { normal: PolylineMetrics; tower?: PolylineMetrics }>();
   private sensorCooldowns = new Map<string, number>();
+  private ballStuckTimers = new Map<number, { x: number; y: number; elapsed: number }>();
 
   constructor(geometry: TableGeometry, angle: TableAngle = 'normal') {
     this.geometry = geometry;
@@ -71,6 +72,7 @@ export class PinballPhysics {
       nudgeCooldown: 0
     };
     this.sensorCooldowns.clear();
+    this.ballStuckTimers.clear();
     for (const flipper of this.geometry.flippers) {
       flipper.angle = flipper.restAngle;
       flipper.angularVel = 0;
@@ -106,7 +108,7 @@ export class PinballPhysics {
   public spawnAutoLaunchedBall(): Ball {
     const ball = this.spawnBallInShooter();
     // Auto-plunge cleanly around the top arch into play (for multiball / ball-save!)
-    ball.vy = -(645 + (Math.random() - 0.5) * 24);
+    ball.vy = -(1980 + (Math.random() - 0.5) * 60);
     ball.vx = 0;
     return ball;
   }
@@ -139,6 +141,7 @@ export class PinballPhysics {
     ball.vx = vx;
     ball.vy = vy;
     ball.rampId = null;
+    this.ballStuckTimers.delete(ball.id);
   }
 
   public launchBallOnRamp(ballId: number, rampId: string, divertToTower = false): void {
@@ -148,14 +151,15 @@ export class PinballPhysics {
     ball.capturedBy = null;
     ball.layer = 1;
     ball.rampId = ramp.id;
-    ball.rampProgress = 1;
-    ball.rampSpeed = Math.max(240, ramp.minEntrySpeed + 90);
+    ball.rampProgress = 4;
+    ball.rampSpeed = Math.max(620, ramp.minEntrySpeed + 220);
     ball.rampDivertToTower = divertToTower && !!ramp.towerPoints;
     const pts = ball.rampDivertToTower && ramp.towerPoints ? ramp.towerPoints : ramp.points;
     ball.x = pts[0].x;
     ball.y = pts[0].y;
     ball.vx = 0;
     ball.vy = 0;
+    this.ballStuckTimers.delete(ball.id);
   }
 
   public applyNudge(dirX: number, dirY: number): PhysicsEvent[] {
@@ -169,8 +173,8 @@ export class PinballPhysics {
 
     for (const ball of this.balls) {
       if (!ball.active || ball.capturedBy || ball.inShooterLane) continue;
-      ball.vx += dirX * 92 + (Math.random() - 0.5) * 14;
-      ball.vy += dirY * 102;
+      ball.vx += dirX * 235 + (Math.random() - 0.5) * 32;
+      ball.vy += dirY * 260;
       ball.omega = clamp(ball.omega + dirX * 5, -26, 26);
     }
 
@@ -237,7 +241,7 @@ export class PinballPhysics {
 
     // Plunger interaction (only for balls resting in shooter lane)
     const shooterBall = this.balls.find(
-      (b) => b.active && b.inShooterLane && b.y > this.geometry.shooterSpawn.y - 30
+      (b) => b.active && b.inShooterLane && b.y > this.geometry.shooterSpawn.y - 70
     );
     const plungerResult = this.plunger.update(
       input.plungerHeld,
@@ -282,7 +286,47 @@ export class PinballPhysics {
       substeps++;
     }
 
-    // Record crisp short motion trails per ball (visual polish)
+    // Ball-Search Unstuck Safety Watchdog (Williams WPC authentic safeguard!)
+    // Guarantees a ball can NEVER remain wedged anywhere on the playfield!
+    for (const ball of this.balls) {
+      if (!ball.active || ball.inShooterLane || ball.capturedBy || ball.rampId) {
+        this.ballStuckTimers.delete(ball.id);
+        continue;
+      }
+      // Allow intentional cradling when a flipper is actively held up near the flippers
+      const nearHeldFlipper =
+        ball.y > 1180 && (input.leftFlipper || input.rightFlipper);
+      if (nearHeldFlipper) {
+        this.ballStuckTimers.delete(ball.id);
+        continue;
+      }
+
+      const rec = this.ballStuckTimers.get(ball.id);
+      if (!rec) {
+        this.ballStuckTimers.set(ball.id, { x: ball.x, y: ball.y, elapsed: 0 });
+      } else {
+        const moved = Math.hypot(ball.x - rec.x, ball.y - rec.y);
+        if (moved > 9) {
+          rec.x = ball.x;
+          rec.y = ball.y;
+          rec.elapsed = 0;
+        } else {
+          rec.elapsed += clampedDt;
+          if (rec.elapsed >= 1.6) {
+            // Kick ball cleanly free toward center-down playfield!
+            const toCenterX = ball.x < 315 ? 1 : -1;
+            ball.vx = toCenterX * (260 + Math.random() * 140);
+            ball.vy = 280;
+            ball.y += 6;
+            rec.elapsed = 0;
+            rec.x = ball.x;
+            rec.y = ball.y;
+          }
+        }
+      }
+    }
+
+    // Record crisp short motion trails per ball
     for (const ball of this.balls) {
       if (!ball.active) continue;
       ball.trail.unshift({ x: ball.x, y: ball.y });
@@ -324,9 +368,7 @@ export class PinballPhysics {
     // 2. Integrate each ball
     for (const ball of this.balls) {
       if (!ball.active) continue;
-      if (ball.capturedBy) {
-        continue;
-      }
+      if (ball.capturedBy) continue;
 
       if (ball.rampId) {
         this.stepBallOnRamp(ball, dt, events);
@@ -335,7 +377,7 @@ export class PinballPhysics {
 
       // Apply gravity + subtle "living ball" Magnus/English curl
       ball.vy += this.gravity * dt;
-      ball.vx += ball.omega * 0.45 * dt;
+      ball.vx += ball.omega * 0.85 * dt;
       ball.vx *= ROLLING_DRAG;
       ball.vy *= ROLLING_DRAG;
       ball.omega *= 0.9985;
@@ -351,17 +393,19 @@ export class PinballPhysics {
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
 
-      // Track whether ball is still in shooter lane
+      // Track whether ball is still in shooter lane (strictly layer 0 below shooter_divider top)
       ball.inShooterLane =
-        ball.x >= this.geometry.shooterLaneXMin && ball.y > 125;
+        ball.layer === 0 &&
+        ball.x >= this.geometry.shooterLaneXMin + 2 &&
+        ball.y > 292;
 
       // Keep resting ball above plunger tip
       if (ball.inShooterLane) {
-        const plungerRestY = this.geometry.shooterSpawn.y + this.plunger.charge * 22;
+        const plungerRestY = this.geometry.shooterSpawn.y + this.plunger.charge * 58;
         if (ball.y > plungerRestY) {
           ball.y = plungerRestY;
           if (ball.vy > 0) ball.vy = 0;
-          ball.vx *= 0.8;
+          ball.vx *= 0.78;
         }
       }
 
@@ -381,15 +425,15 @@ export class PinballPhysics {
       }
 
       // Hard outer playfield safety box (guarantees zero escape)
-      if (ball.x < 10 + ball.radius) {
-        ball.x = 10 + ball.radius;
+      if (ball.x < 24 + ball.radius) {
+        ball.x = 24 + ball.radius;
         if (ball.vx < 0) ball.vx = -ball.vx * 0.5;
-      } else if (ball.x > this.geometry.width - 6 - ball.radius) {
-        ball.x = this.geometry.width - 6 - ball.radius;
+      } else if (ball.x > this.geometry.width - 14 - ball.radius) {
+        ball.x = this.geometry.width - 14 - ball.radius;
         if (ball.vx > 0) ball.vx = -ball.vx * 0.5;
       }
-      if (ball.y < 10 + ball.radius) {
-        ball.y = 10 + ball.radius;
+      if (ball.y < 22 + ball.radius) {
+        ball.y = 22 + ball.radius;
         if (ball.vy < 0) ball.vy = -ball.vy * 0.5;
       }
 
@@ -399,6 +443,7 @@ export class PinballPhysics {
       // Drain check
       if (!ball.inShooterLane && ball.y > this.geometry.drainY) {
         ball.active = false;
+        this.ballStuckTimers.delete(ball.id);
         events.push({
           type: 'drain',
           id: 'drain',
@@ -424,7 +469,7 @@ export class PinballPhysics {
           const dist = Math.sqrt(distSq);
           const nx = dx / dist;
           const ny = dy / dist;
-          const overlap = (minDist - dist) * 0.5 + 0.04;
+          const overlap = (minDist - dist) * 0.5 + 0.08;
           a.x -= nx * overlap;
           a.y -= ny * overlap;
           b.x += nx * overlap;
@@ -462,21 +507,20 @@ export class PinballPhysics {
       ny = dx / len;
     }
 
-    // One-way gate: allow ball through if moving with the permitted normal
+    // One-way gate: allow ball through if moving with the permitted normal; otherwise push back along it!
     if (wall.oneWayNormal) {
       const flow = ball.vx * wall.oneWayNormal.x + ball.vy * wall.oneWayNormal.y;
       if (flow > 0) {
         return;
       }
-      // Block against reverse travel
-      nx = -wall.oneWayNormal.x;
-      ny = -wall.oneWayNormal.y;
+      nx = wall.oneWayNormal.x;
+      ny = wall.oneWayNormal.y;
     }
 
     const vn = ball.vx * nx + ball.vy * ny;
     if (vn >= 0) return;
 
-    const overlap = ball.radius - cp.dist + 0.05;
+    const overlap = ball.radius - cp.dist + 0.1;
     ball.x += nx * overlap;
     ball.y += ny * overlap;
 
@@ -484,15 +528,14 @@ export class PinballPhysics {
     ball.vx -= (1 + restitution) * vn * nx;
     ball.vy -= (1 + restitution) * vn * ny;
 
-    // Spin transfer on angled wall contact
     const tx = -ny;
     const ty = nx;
     const vt = ball.vx * tx + ball.vy * ty;
-    ball.omega = clamp(ball.omega + vt * 0.008, -24, 24);
+    ball.omega = clamp(ball.omega + vt * 0.005, -24, 24);
 
     // Active kick (slingshots) when not tilted
     const impactSpeed = -vn;
-    if (!this.tilt.tilted && wall.kickSpeed && wall.kind === 'slingshot' && impactSpeed > 32) {
+    if (!this.tilt.tilted && wall.kickSpeed && wall.kind === 'slingshot' && impactSpeed > 65) {
       ball.vx += nx * wall.kickSpeed;
       ball.vy += ny * wall.kickSpeed;
       wall.hitFlash = 1;
@@ -510,7 +553,7 @@ export class PinballPhysics {
     if (
       !this.tilt.tilted &&
       (wall.kind === 'target' || wall.kind === 'drawbridge' || wall.kind === 'castle_gate') &&
-      impactSpeed > 25
+      impactSpeed > 55
     ) {
       wall.hitFlash = 1;
       const cooldownKey = `wall:${wall.id}:${ball.id}`;
@@ -525,7 +568,7 @@ export class PinballPhysics {
           speed: impactSpeed
         });
       }
-    } else if (wall.kind === 'rubber' && impactSpeed > 40) {
+    } else if (wall.kind === 'rubber' && impactSpeed > 90) {
       wall.hitFlash = 0.6;
     }
   }
@@ -541,8 +584,8 @@ export class PinballPhysics {
     const nx = dx / dist;
     const ny = dy / dist;
 
-    ball.x = circle.x + nx * (minDist + 0.06);
-    ball.y = circle.y + ny * (minDist + 0.06);
+    ball.x = circle.x + nx * (minDist + 0.12);
+    ball.y = circle.y + ny * (minDist + 0.12);
 
     const vn = ball.vx * nx + ball.vy * ny;
     if (vn < 0) {
@@ -552,8 +595,8 @@ export class PinballPhysics {
 
     if (!this.tilt.tilted && circle.kickSpeed > 0 && (circle.kind === 'bumper' || circle.kind === 'troll')) {
       const kick = circle.kickSpeed;
-      ball.vx = nx * kick + (Math.random() - 0.5) * 35;
-      ball.vy = ny * kick + (Math.random() - 0.5) * 35;
+      ball.vx = nx * kick + (Math.random() - 0.5) * 85;
+      ball.vy = ny * kick + (Math.random() - 0.5) * 85;
       circle.hitFlash = 1;
       const cooldownKey = `circle:${circle.id}:${ball.id}`;
       if (!this.sensorCooldowns.has(cooldownKey)) {
@@ -593,8 +636,8 @@ export class PinballPhysics {
         this.sensorCooldowns.set(key, 0.65);
         ball.layer = 1;
         ball.rampId = ramp.id;
-        ball.rampProgress = 2;
-        ball.rampSpeed = Math.max(upwardSpeed, ramp.minEntrySpeed * 0.72);
+        ball.rampProgress = 4;
+        ball.rampSpeed = Math.max(upwardSpeed, ramp.minEntrySpeed * 0.8);
         ball.rampDivertToTower = false;
         events.push({
           type: 'ramp_enter',
@@ -656,17 +699,15 @@ export class PinballPhysics {
     const pastApex = currentSample.segmentIndex >= ramp.apexIndex;
 
     if (!pastApex) {
-      // Climbing ramp against gravity — realistic chance of roll-back on weak shots
-      const slopeGravity = this.gravity * 0.58;
+      const slopeGravity = this.gravity * 0.44;
       ball.rampSpeed -= slopeGravity * dt;
-      if (ball.rampSpeed < -10) {
-        // Rolled back down before cresting apex
+      if (ball.rampSpeed < -20) {
         ball.rampProgress += ball.rampSpeed * dt;
         if (ball.rampProgress <= 0) {
           ball.rampId = null;
           ball.layer = 0;
-          ball.vx = -currentSample.tx * 70;
-          ball.vy = 115;
+          ball.vx = -currentSample.tx * 160;
+          ball.vy = 280;
           events.push({
             type: 'ramp_rollback',
             id: ramp.id,
@@ -680,10 +721,9 @@ export class PinballPhysics {
         ball.rampProgress += ball.rampSpeed * dt;
       }
     } else {
-      // Committed to wireform habitrail return: crisp smooth glide down to inlane
-      const targetWireSpeed = 235;
+      const targetWireSpeed = 590;
       ball.rampSpeed += (targetWireSpeed - ball.rampSpeed) * Math.min(1, dt * 6);
-      ball.rampProgress += Math.max(150, ball.rampSpeed) * dt;
+      ball.rampProgress += Math.max(380, ball.rampSpeed) * dt;
     }
 
     const nextSample = samplePolyline(pts, metrics, ball.rampProgress);
@@ -692,7 +732,7 @@ export class PinballPhysics {
     ball.vx = nextSample.tx * ball.rampSpeed;
     ball.vy = nextSample.ty * ball.rampSpeed;
 
-    if (ball.rampProgress >= metrics.totalLength - 0.5) {
+    if (ball.rampProgress >= metrics.totalLength - 1) {
       ball.rampId = null;
       ball.layer = 0;
       ball.vx = useTower && ramp.towerExitVx !== undefined ? ramp.towerExitVx : ramp.exitVx;

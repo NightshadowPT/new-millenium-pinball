@@ -115,12 +115,12 @@ export const DEFAULT_OPTIONS: GameOptions = {
 export function gravityForAngle(angle: TableAngle): number {
   switch (angle) {
     case 'relaxed':
-      return 380;
+      return 920;
     case 'steep':
-      return 560;
+      return 1340;
     case 'normal':
     default:
-      return 460;
+      return 1120;
   }
 }
 
